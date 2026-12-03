@@ -261,6 +261,53 @@ function elroi_setting( $key = null ) {
 }
 
 /**
+ * Change one Site Setting from code (WP-CLI, MCP, migrations), cleaned like the form cleans it.
+ * An empty value clears a "clearable" field (it stays empty) and sends any other field back to
+ * its default. Writing the option directly cannot clear a clearable field: an empty stored value
+ * shows the default, which is how Flemington's tracking ID came back after it was emptied.
+ *
+ * @param string $key   Setting key.
+ * @param mixed  $value New value; '' (or null, or an empty list) clears it.
+ * @return bool|WP_Error True when saved, false when nothing changed, WP_Error for an unknown key
+ *                       or a value the field refuses.
+ */
+function elroi_update_setting( $key, $value ) {
+	$cfg = elroi_settings_config();
+	$f   = null;
+	foreach ( ( $cfg ? $cfg['sections'] : array() ) as $sec ) {
+		if ( isset( $sec['fields'][ $key ] ) ) {
+			$f = $sec['fields'][ $key ];
+		}
+	}
+	if ( ! $f ) {
+		return new WP_Error( 'elroi_unknown_setting', 'No Site Setting is registered as ' . $key . '.' );
+	}
+	$saved = (array) get_option( $cfg['option'], array() );
+	if ( elroi_is_empty( $value ) ) {
+		if ( ! empty( $f['clearable'] ) ) {
+			$saved[ $key ] = '-';
+		} else {
+			unset( $saved[ $key ] );
+		}
+	} else {
+		$v = elroi_build_value( $f, $value );
+		if ( null === $v || elroi_is_empty( $v ) ) {
+			return new WP_Error( 'elroi_invalid_setting', 'The value is not valid for ' . $key . '.' );
+		}
+		$saved[ $key ] = $v;
+	}
+	// The saved array is already clean; the form's sanitizer expects every field posted.
+	$filter = 'sanitize_option_' . $cfg['option'];
+	$had    = has_filter( $filter, 'elroi_settings_sanitize' );
+	remove_filter( $filter, 'elroi_settings_sanitize' );
+	$done = update_option( $cfg['option'], $saved );
+	if ( false !== $had ) {
+		add_filter( $filter, 'elroi_settings_sanitize', $had );
+	}
+	return $done;
+}
+
+/**
  * tel: value (+1XXXXXXXXXX for 10-digit US numbers) from a displayed phone number.
  *
  * @param string $label Phone as shown, e.g. "(845) 263-0330".

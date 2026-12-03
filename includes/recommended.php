@@ -37,7 +37,7 @@ function elroi_recommended_plugins() {
 			'file'  => 'seo-by-rank-math/rank-math.php',
 			'level' => 'required',
 			'why'   => 'Titles, descriptions, sitemaps, structured data and the page score. ElRoi Site Editor makes it read designed pages as visitors see them.',
-			'setup' => 'Run the setup wizard (Easy mode is fine). Titles & Meta > Local SEO: "Organization" with the business details. Turn on the Instant Indexing module for Bing (IndexNow). For AI answers: General Settings > Edit robots.txt allows the AI search crawlers (GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-SearchBot, PerplexityBot, Google-Extended, Applebot-Extended, Bingbot), and the LLMS Txt module (with a short "About" block: services, area, phone, estimate link) serves /llms.txt. Keep every page and post at 80+.',
+			'setup' => 'Run the setup wizard (Easy mode is fine). Titles & Meta > Local SEO: "Organization" with the business details. Turn on the Instant Indexing module for Bing (IndexNow) only at launch, on the final domain: on a staging address it would announce temporary URLs (ElRoi Starter\'s `wp es launch --index` does it and submits every sitemap URL). If 404 Monitor or Redirections were turned on outside Rank Math\'s screens, Site Health offers to create their missing tables. For AI answers: General Settings > Edit robots.txt allows the AI search crawlers (GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-SearchBot, PerplexityBot, Google-Extended, Applebot-Extended, Bingbot), and the LLMS Txt module (with a short "About" block: services, area, phone, estimate link) serves /llms.txt. Keep every page and post at 80+. Remove any static llms.txt a host tool left in the site folder (Site Health warns).',
 		),
 		'litespeed-cache'    => array(
 			'name'    => 'LiteSpeed Cache',
@@ -59,21 +59,21 @@ function elroi_recommended_plugins() {
 			'file'  => 'updraftplus/updraftplus.php',
 			'level' => 'required',
 			'why'   => 'Daily backups to Google Drive or Dropbox, so the site can be restored after a mistake or a hack.',
-			'setup' => 'Settings > UpdraftPlus Backups > Settings: files and database daily, keep at least 7 file and 14 database copies, remote storage Google Drive or Dropbox (connect it). Run "Backup Now" once. ElRoi Starter checks this in Site Health.',
+			'setup' => 'Settings > UpdraftPlus Backups > Settings: files and database daily, keep at least 7 file and 14 database copies, remote storage Google Drive or Dropbox (connect it). Run "Backup Now" once and confirm it shows "Google Drive: OK" (or Dropbox) in the log. Saving the settings page after connecting the storage can reset the copies kept to 3: check them again. ElRoi Starter checks this in Site Health. On hosts where `wp db export` fails silently (Hostinger), take database backups with UpdraftPlus.',
 		),
 		'fluent-smtp'        => array(
 			'name'  => 'FluentSMTP',
 			'file'  => 'fluent-smtp/fluent-smtp.php',
 			'level' => 'recommended',
 			'why'   => 'Sends the site\'s emails (form messages, password resets) through a real mailbox so they do not land in spam.',
-			'setup' => 'Can wait until the design is finished, or skip it when a CRM form handles leads. Connect the mailbox (Hostinger email: smtp.hostinger.com, port 465, SSL), then send a test email.',
+			'setup' => 'Can wait until the design is finished, or skip it when a CRM form handles leads. Connect the mailbox (Hostinger email: smtp.hostinger.com, port 465, SSL), then send a test email. "Sent" in its log means the mail server accepted it, not that it arrived: confirm it in the inbox (and spam) before relying on it.',
 		),
 		'google-site-kit'    => array(
 			'name'  => 'Site Kit by Google',
 			'file'  => 'google-site-kit/google-site-kit.php',
 			'level' => 'recommended',
 			'why'   => 'Connects Google Search Console and Analytics, with reports in wp-admin.',
-			'setup' => 'Connect it after the final domain is live: sign in with the Google account that owns the client\'s Search Console and Analytics.',
+			'setup' => 'Connect it after the final domain is live: sign in with the Google account that owns the client\'s Search Console and Analytics. Search Console: a Domain property verified by a DNS TXT record (keep the record), sitemap_index.xml submitted, linked to Analytics. One source for Google tags: Site Kit places the Tag Manager container, and Site Kit\'s Analytics "Place code" stays off when Analytics is loaded inside the container (Site Health warns when both are on); the theme prints none. Mark the key events in Analytics a day after the first visits (new events appear only after processing). Site Kit counts logged-in administrators too.',
 		),
 		'novamira'           => array(
 			'name'   => 'Novamira',
