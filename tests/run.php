@@ -191,6 +191,35 @@ $check( 'settings read with defaults and cleared values', '(555) 222-3333' === e
 $check( 'settings screen capability is the client capability', 'edit_others_pages' === apply_filters( 'option_page_capability_elroi_settings', 'manage_options' ) );
 delete_option( $cfg['option'] );
 
+// elroi_update_setting(): one setting from code, cleaned like the form.
+delete_option( $cfg['option'] );
+$r1 = elroi_update_setting( 'instagram', '' );
+$r2 = elroi_update_setting( 'phone', '(555) 444-1212' );
+$check( 'update_setting clears a clearable field and keeps it empty', true === $r1 && '' === elroi_setting( 'instagram' ) && array( 'instagram' => '-', 'phone' => '(555) 444-1212' ) === get_option( $cfg['option'] ), get_option( $cfg['option'] ) );
+elroi_update_setting( 'instagram', 'https://www.instagram.com/new' );
+elroi_update_setting( 'phone', '' );
+$check( 'update_setting sets a value and an empty one goes back to the default', 'https://www.instagram.com/new' === elroi_setting( 'instagram' ) && '(555) 010-0000' === elroi_setting( 'phone' ) && ! isset( get_option( $cfg['option'] )['phone'] ), get_option( $cfg['option'] ) );
+$check( 'update_setting refuses unknown keys and invalid values', is_wp_error( elroi_update_setting( 'nope', 'x' ) ) && is_wp_error( elroi_update_setting( 'email', 'not an email' ) ) && 'hello@example.com' === elroi_setting( 'email' ) );
+add_filter( 'sanitize_option_' . $cfg['option'], 'elroi_settings_sanitize' ); // As register_setting() does on admin screens.
+elroi_update_setting( 'years', '12+' );
+$check( 'the settings form still cleans posted values after update_setting', '12+' === elroi_setting( 'years' ) && array( 'phone' => '(555) 222-3333', 'instagram' => '-' ) === apply_filters( 'sanitize_option_' . $cfg['option'], array( 'phone' => '(555) 222-3333', 'instagram' => '' ) ) );
+remove_filter( 'sanitize_option_' . $cfg['option'], 'elroi_settings_sanitize' );
+delete_option( $cfg['option'] );
+
+// Google tags placed once (Site Kit settings).
+$gtm_before = get_option( 'googlesitekit_tagmanager_settings', null );
+$ga_before  = get_option( 'googlesitekit_analytics-4_settings', null );
+defined( 'GOOGLESITEKIT_VERSION' ) || define( 'GOOGLESITEKIT_VERSION', 'test' );
+update_option( 'googlesitekit_tagmanager_settings', array( 'containerID' => 'GTM-TEST1', 'useSnippet' => true ) );
+update_option( 'googlesitekit_analytics-4_settings', array( 'measurementID' => 'G-TEST1', 'useSnippet' => true ) );
+$both = elroi_tracking_health_test();
+update_option( 'googlesitekit_analytics-4_settings', array( 'measurementID' => 'G-TEST1', 'useSnippet' => false ) );
+$one = elroi_tracking_health_test();
+$check( 'Site Health warns when Site Kit places Analytics and Tag Manager', 'recommended' === $both['status'] && 'good' === $one['status'] && array( 'tagmanager' => 'GTM-TEST1', 'analytics' => '' ) === elroi_site_kit_tags(), array( $both['status'], $one['status'] ) );
+null === $gtm_before ? delete_option( 'googlesitekit_tagmanager_settings' ) : update_option( 'googlesitekit_tagmanager_settings', $gtm_before );
+null === $ga_before ? delete_option( 'googlesitekit_analytics-4_settings' ) : update_option( 'googlesitekit_analytics-4_settings', $ga_before );
+$check( 'Rank Math table check is quiet without Rank Math', defined( 'RANK_MATH_VERSION' ) || ( array() === elroi_rank_math_missing_tables() && '' === elroi_static_llms_txt() && 'good' === elroi_rank_math_tables_health_test()['status'] ) );
+
 // 6. Locks for an Editor (an in-memory user; no account is created).
 $admin = wp_get_current_user();
 $ed    = new WP_User();
