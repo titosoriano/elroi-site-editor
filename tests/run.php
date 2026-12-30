@@ -574,6 +574,30 @@ $check( 'utf-8: paragraphs split on blank lines and keep emoji', array( $utf, 'D
 $check( 'utf-8: lines split on line breaks and keep emoji', array( $utf, 'Dos ✅' ) === elroi_build_value( elroi_normalize_field( array( 'type' => 'lines' ), 'u' ), "$utf\nDos ✅" ) );
 $check( 'utf-8: a line break inside a one-line field becomes a space', 'Uno ✅ dos' === elroi_build_value( elroi_normalize_field( array( 'type' => 'textarea' ), 'u' ), "Uno ✅\n  dos" ) );
 
+// Pages with a password: nothing from the fields until the visitor types it.
+$pw_id = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Locked', 'post_name' => 'locked-page', 'post_password' => 'open-sesame', 'meta_input' => array( '_wp_page_template' => 'templates/landing.php' ) ) );
+elroi_update( $pw_id, array( 'h1' => 'Zebrasecret title' ) );
+$pw_get  = fn( $cookies = array() ) => wp_remote_retrieve_body( wp_remote_get( get_permalink( $pw_id ), array( 'timeout' => 20, 'cookies' => $cookies ) ) );
+$pw_html = $pw_get();
+$check( 'password: a locked page shows the password form, one h1 and none of its words', str_contains( $pw_html, 'post-password-form' ) && ! str_contains( $pw_html, 'Zebrasecret' ) && 1 === substr_count( $pw_html, '<h1' ) && ! preg_match( '/(Fatal error|Warning:|Notice:|Deprecated:)/', $pw_html ) );
+require_once ABSPATH . WPINC . '/class-phpass.php';
+$pw_open = $pw_get( array( new WP_Http_Cookie( array( 'name' => 'wp-postpass_' . COOKIEHASH, 'value' => ( new PasswordHash( 8, true ) )->HashPassword( 'open-sesame' ) ) ) ) );
+$check( 'password: with the password the page shows its words', str_contains( $pw_open, 'Zebrasecret' ) && ! str_contains( $pw_open, 'post-password-form' ) );
+$check( 'password: an editor reads the fields without it', 'Zebrasecret title' === elroi_get( 'h1', $pw_id ) );
+wp_set_current_user( 0 );
+$pw_c = elroi_content( $pw_id );
+$check( 'password: a visitor gets every field, empty', array_keys( $pw_c ) === array_keys( elroi_template_for( $pw_id )['fields'] ) && '' === $pw_c['h1'] && '' === elroi_plain_text( $pw_id ), $pw_c );
+wp_set_current_user( 1 );
+wp_delete_post( $pw_id, true );
+$check( 'updates: WordPress.org can never offer an update for this plugin', 'https://github.com/titosoriano/elroi-site-editor' === get_file_data( ELROI_SE_FILE, array( 'u' => 'Update URI' ) )['u'] );
+
+$up_was = get_site_transient( 'elroi_se_release' );
+set_site_transient( 'elroi_se_release', array( 'version' => ELROI_SE_VERSION, 'package' => 'x', 'notes' => '', 'date' => '' ), 60 );
+$up_file = plugin_basename( ELROI_SE_FILE );
+$up_out  = apply_filters( 'pre_set_site_transient_update_plugins', (object) array( 'response' => array( $up_file => (object) array( 'new_version' => '99.0', 'package' => 'https://other.example/p.zip' ), 'other/other.php' => (object) array( 'new_version' => '2' ) ) ), 'update_plugins' );
+$check( 'updates: an offer that is not our release is dropped; other plugins keep theirs', array( 'other/other.php' ) === array_keys( $up_out->response ) );
+false === $up_was ? delete_site_transient( 'elroi_se_release' ) : set_site_transient( 'elroi_se_release', $up_was, 6 * HOUR_IN_SECONDS );
+
 $failed = array_values( array_filter( $results, fn( $r ) => ! $r['ok'] ) );
 echo wp_json_encode(
 	array(

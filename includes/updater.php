@@ -9,6 +9,10 @@
  * A release must have a tag like v1.2.0 and an asset named elroi-site-editor.zip whose top folder
  * is elroi-site-editor/ (bin/release.sh builds it).
  *
+ * The plugin header's `Update URI` tells WordPress never to take an update for this plugin from
+ * WordPress.org, where someone else could register the same name; the filter below also drops any
+ * offer that is not our own release.
+ *
  * @package ElRoiSiteEditor
  */
 
@@ -73,11 +77,16 @@ function elroi_se_latest_release() {
 add_filter(
 	'pre_set_site_transient_update_plugins',
 	function ( $transient ) {
-		$release = elroi_se_latest_release();
-		if ( ! is_object( $transient ) || ! $release || ! version_compare( $release['version'], ELROI_SE_VERSION, '>' ) ) {
+		if ( ! is_object( $transient ) ) {
 			return $transient;
 		}
-		$file                          = plugin_basename( ELROI_SE_FILE );
+		// Drop an offer that did not come from our repository, whoever made it.
+		$file = plugin_basename( ELROI_SE_FILE );
+		unset( $transient->response[ $file ] );
+		$release = elroi_se_latest_release();
+		if ( ! $release || ! version_compare( $release['version'], ELROI_SE_VERSION, '>' ) ) {
+			return $transient;
+		}
 		$transient->response[ $file ] = (object) array(
 			'slug'        => 'elroi-site-editor',
 			'plugin'      => $file,

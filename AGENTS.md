@@ -158,6 +158,10 @@ Theme rules that go with it: one `<h1>` per page and headings in order, the temp
 - Locked pages (`elroi_is_locked_page()`: registered templates with `lock`, the home page, the posts page; filter `elroi_is_locked_page`): only administrators can change the template, slug, parent, status or order, or delete them.
 - wp-admin shows the "How to edit" guide (generated from the registered templates and settings) and a dashboard widget.
 
+## Pages with a password
+
+A designed page set to "Password protected" shows WordPress's password form instead of its template, and `elroi_content()` returns every field empty until the visitor types it, so structured data, excerpts and search show nothing either (1.6.1, `includes/password.php`; before, the password did nothing on designed pages). People who can edit the page always see it. A theme can design the screen with its own `elroi-password.php`. A page a theme gates some other way (its own login or cookie) must also keep its words out of `get_the_excerpt` and site search: the plugin feeds both from the fields.
+
 ## Testing
 
 `tests/` runs on a local WordPress Playground with the demo theme in `examples/demo-theme/`:
@@ -178,4 +182,5 @@ Playground needs Node 22 (it fails on Node 26). Every change must keep all check
 - Bump `Version:` and `ELROI_SE_VERSION` in `elroi-site-editor.php` and push to `main`. `.github/workflows/release.yml` then runs the checks (a failing version is never published), lints, builds `dist/elroi-site-editor.zip` (without tests/examples) with `bin/release.sh` and publishes release `vX.Y.Z` with the zip attached; every site gets "Update available". Never attach zips by hand; if a release lacks its zip, run the workflow from the Actions tab (it uploads to the existing release). The workflow skips when the release already has its zip.
 - Sites update from the public repo `titosoriano/elroi-site-editor` through the normal WordPress Update button, with nothing to set up. The check is cached for 6 hours (GitHub allows 60 anonymous API requests per hour per server). Optional: a read-only token in the site's `wp-config.php` (`define( 'ELROI_SE_GITHUB_TOKEN', '...' );`) lifts that limit and is required only if the repo is made private again. Never commit a token.
 - The repository is public: never commit client data, passwords, tokens or site URLs that should stay private.
+- `Update URI` in the plugin header must stay: without it WordPress.org could offer someone else's plugin with this name as an update.
 - Data format changes must stay backward compatible: existing pages must render the same after an update.

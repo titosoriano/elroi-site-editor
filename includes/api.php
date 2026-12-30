@@ -41,6 +41,9 @@ function elroi_saved( $post = null ) {
 function elroi_content( $post = null ) {
 	$post = get_post( $post );
 	$cfg  = $post ? elroi_template_for( $post ) : null;
+	if ( $cfg && elroi_needs_password( $post ) ) {
+		return elroi_fill_item( $cfg['fields'], array() ); // Every field present and empty (see password.php).
+	}
 	return $cfg ? elroi_merge_fields( $cfg['fields'], elroi_saved( $post ) ) : array();
 }
 
